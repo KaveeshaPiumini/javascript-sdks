@@ -38,6 +38,7 @@ import GroupList from '../../../components/management/GroupList/GroupList';
 import BaseGroupMembers from '../../../components/management/GroupMembers/BaseGroupMembers';
 import type {BaseGroupMembersRenderProps} from '../../../components/management/GroupMembers/BaseGroupMembers';
 import GroupMembers from '../../../components/management/GroupMembers/GroupMembers';
+import BaseRoleAssignments from '../../../components/management/RoleAssignments/BaseRoleAssignments';
 import type {BaseRoleAssignmentsRenderProps} from '../../../components/management/RoleAssignments/BaseRoleAssignments';
 import RoleAssignments from '../../../components/management/RoleAssignments/RoleAssignments';
 import RoleCreate from '../../../components/management/RoleCreate/RoleCreate';
@@ -201,7 +202,7 @@ describe('admin components (vue)', () => {
   });
 
   describe('BaseGroupMembers', () => {
-    it('adds a picked identity and removes a member with a labelled button', async () => {
+    it('adds a picked identity and removes a member with a labelled button once confirmed', async () => {
       const onAdd = vi.fn();
       const onRemove = vi.fn();
       const {wrapper} = mountWith(BaseGroupMembers, {
@@ -237,7 +238,42 @@ describe('admin components (vue)', () => {
       );
       expect(remove.exists()).toBe(true);
       await remove.trigger('click');
+      expect(onRemove).not.toHaveBeenCalled();
+      const question = wrapper.find('[role="group"]');
+      expect(question.attributes('aria-label')).toBe(
+        translate('admin.groups.members.remove_confirm', {name: 'Jane Doe'}),
+      );
+      await question
+        .findAll('button')
+        .find((button) => button.text() === translate('admin.common.actions.confirm'))!
+        .trigger('click');
       expect(onRemove).toHaveBeenCalledWith({display: 'Jane Doe', id: 'u1', type: 'user'});
+    });
+  });
+
+  describe('BaseRoleAssignments', () => {
+    it('asks for confirmation before removing an assignment', async () => {
+      const onUnassign = vi.fn();
+      const {wrapper} = mountWith(BaseRoleAssignments, {
+        assignments: [{display: 'Deploy bot', id: 'ag-1', type: 'agent'}],
+        onUnassign,
+      });
+      const removeLabel: string = translate('admin.roles.assignments.remove_label', {name: 'Deploy bot'});
+      const button = (name: string) => wrapper.findAll('button').find((candidate) => candidate.text() === name);
+
+      await wrapper.find(`button[aria-label="${removeLabel}"]`).trigger('click');
+      expect(onUnassign).not.toHaveBeenCalled();
+      expect(wrapper.find('[role="group"]').attributes('aria-label')).toBe(
+        translate('admin.roles.assignments.remove_confirm', {name: 'Deploy bot'}),
+      );
+
+      await button(translate('admin.common.actions.cancel'))!.trigger('click');
+      expect(wrapper.find('[role="group"]').exists()).toBe(false);
+      expect(onUnassign).not.toHaveBeenCalled();
+
+      await wrapper.find(`button[aria-label="${removeLabel}"]`).trigger('click');
+      await button(translate('admin.common.actions.confirm'))!.trigger('click');
+      expect(onUnassign).toHaveBeenCalledWith({display: 'Deploy bot', id: 'ag-1', type: 'agent'});
     });
   });
 
@@ -1937,6 +1973,10 @@ describe('admin components (vue)', () => {
 
       await vi.waitFor(() => expect(wrapper.find(`button[aria-label="${removeLabel}"]`).exists()).toBe(true));
       await wrapper.find(`button[aria-label="${removeLabel}"]`).trigger('click');
+      await wrapper
+        .findAll('button')
+        .find((button) => button.text() === translate('admin.common.actions.confirm'))!
+        .trigger('click');
 
       await vi.waitFor(() => expect(executions(context)).toHaveLength(1));
       expect(context.fetcher.mock.calls.some(([url]) => url.endsWith('/members/remove'))).toBe(false);

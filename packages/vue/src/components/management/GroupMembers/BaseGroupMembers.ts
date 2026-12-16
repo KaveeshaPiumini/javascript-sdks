@@ -3,9 +3,9 @@
 
 import type {GroupMember, GroupMemberType, Preferences} from '@thunderid/browser';
 import {type Component, type PropType, type SetupContext, type VNode, type VNodeChild, defineComponent, h} from 'vue';
-import Button from '../../primitives/Button/Button';
 import DataTable, {type DataTableColumn} from '../../primitives/DataTable/DataTable';
 import AdminSection from '../shared/AdminSection';
+import ConfirmButton from '../shared/ConfirmButton';
 import IdentityPicker, {type IdentityCandidate} from '../shared/IdentityPicker';
 import useAdminTranslation, {type AdminTranslate} from '../shared/useAdminTranslation';
 
@@ -40,7 +40,7 @@ export interface BaseGroupMembersRenderProps {
   members: GroupMember[];
   /** Adds a member. Undefined when adding is not allowed. */
   onAdd?: (member: Pick<GroupMember, 'id' | 'type'>) => void;
-  /** Removes a member. Undefined when removing is not allowed. */
+  /** Removes a member. Undefined when removing is not allowed. Ask the user to confirm first. */
   onRemove?: (member: GroupMember) => void;
 }
 
@@ -72,7 +72,10 @@ const BaseGroupMembers: Component = defineComponent({
     members: {required: true, type: Array as PropType<GroupMember[]>},
     /** Adds a member. Also available as `@add`. */
     onAdd: {default: undefined, type: Function as PropType<(member: Pick<GroupMember, 'id' | 'type'>) => void>},
-    /** Removes a member. The remove buttons are shown only when set. Also available as `@remove`. */
+    /**
+     * Removes a member, after the user confirms. The remove buttons are shown only when set. Also available
+     * as `@remove`.
+     */
     onRemove: {default: undefined, type: Function as PropType<(member: GroupMember) => void>},
     /** Component-level preferences, for example `i18n.bundles` overrides. */
     preferences: {default: undefined, type: Object as PropType<Preferences>},
@@ -103,13 +106,14 @@ const BaseGroupMembers: Component = defineComponent({
           id: 'actions',
           render: (member: GroupMember): VNodeChild =>
             h(
-              Button,
+              ConfirmButton,
               {
-                'aria-label': t('admin.groups.members.remove_label', {name: member.display ?? member.id}),
-                color: 'danger',
+                ariaLabel: t('admin.groups.members.remove_label', {name: member.display ?? member.id}),
+                confirmText: t('admin.groups.members.remove_confirm', {name: member.display ?? member.id}),
                 disabled: props.isMutating,
-                onClick: (): void => onRemove(member),
-                size: 'small',
+                isLoading: props.isMutating,
+                onConfirm: (): void => onRemove(member),
+                t,
                 variant: 'text',
               },
               {default: (): string => t('admin.common.actions.remove')},

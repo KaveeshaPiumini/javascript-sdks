@@ -4,8 +4,8 @@
 import {GroupMember, GroupMemberType, Preferences} from '@thunderid/browser';
 import {FC, ReactElement, ReactNode} from 'react';
 import useTranslation from '../../../hooks/useTranslation';
-import Button from '../../primitives/Button/Button';
 import DataTable, {DataTableColumn} from '../../primitives/DataTable/DataTable';
+import {ConfirmButton} from '../shared/AdminParts';
 import AdminSection from '../shared/AdminSection';
 import IdentityPicker, {IdentityCandidate} from '../shared/IdentityPicker';
 
@@ -31,7 +31,7 @@ export interface BaseGroupMembersRenderProps {
    */
   onAdd?: (member: Pick<GroupMember, 'id' | 'type'>) => void;
   /**
-   * Removes a member. Undefined when removing is not allowed.
+   * Removes a member. Undefined when removing is not allowed. Ask the user to confirm first.
    */
   onRemove?: (member: GroupMember) => void;
 }
@@ -54,7 +54,7 @@ export interface BaseGroupMembersProps {
   members: GroupMember[];
   onAdd?: (member: Pick<GroupMember, 'id' | 'type'>) => void;
   /**
-   * Removes a member. The remove action is hidden when omitted.
+   * Removes a member, after the user confirms. The remove action is hidden when omitted.
    */
   onRemove?: (member: GroupMember) => void;
   preferences?: Preferences;
@@ -98,16 +98,16 @@ const BaseGroupMembers: FC<BaseGroupMembersProps> = ({
       header: t('admin.common.columns.actions'),
       id: 'actions',
       render: (member: GroupMember): ReactNode => (
-        <Button
+        <ConfirmButton
           variant="text"
-          color="error"
-          size="small"
+          ariaLabel={t('admin.groups.members.remove_label', {name: member.display ?? member.id})}
+          confirmText={t('admin.groups.members.remove_confirm', {name: member.display ?? member.id})}
           disabled={isMutating}
-          aria-label={t('admin.groups.members.remove_label', {name: member.display ?? member.id})}
-          onClick={(): void => onRemove(member)}
+          isLoading={isMutating}
+          onConfirm={(): void => onRemove(member)}
         >
           {t('admin.common.actions.remove')}
-        </Button>
+        </ConfirmButton>
       ),
     });
   }

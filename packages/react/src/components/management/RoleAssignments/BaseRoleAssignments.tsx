@@ -4,9 +4,9 @@
 import {Preferences, RoleAssigneeType, RoleAssignment, RoleAssignmentInput} from '@thunderid/browser';
 import {ChangeEvent, FC, ReactElement, ReactNode} from 'react';
 import useTranslation from '../../../hooks/useTranslation';
-import Button from '../../primitives/Button/Button';
 import DataTable, {DataTableColumn} from '../../primitives/DataTable/DataTable';
 import Select from '../../primitives/Select/Select';
+import {ConfirmButton} from '../shared/AdminParts';
 import AdminSection from '../shared/AdminSection';
 import IdentityPicker, {IdentityCandidate} from '../shared/IdentityPicker';
 
@@ -37,7 +37,7 @@ export interface BaseRoleAssignmentsRenderProps {
    */
   onTypeFilterChange?: (type: RoleAssigneeType | null) => void;
   /**
-   * Removes an assignment. Undefined when unassigning is not allowed.
+   * Removes an assignment. Undefined when unassigning is not allowed. Ask the user to confirm first.
    */
   onUnassign?: (assignment: RoleAssignment) => void;
   /**
@@ -70,7 +70,7 @@ export interface BaseRoleAssignmentsProps {
    */
   onTypeFilterChange?: (type: RoleAssigneeType | null) => void;
   /**
-   * Removes an assignment. The remove action is hidden when omitted.
+   * Removes an assignment, after the user confirms. The remove action is hidden when omitted.
    */
   onUnassign?: (assignment: RoleAssignment) => void;
   preferences?: Preferences;
@@ -121,16 +121,16 @@ const BaseRoleAssignments: FC<BaseRoleAssignmentsProps> = ({
       header: t('admin.common.columns.actions'),
       id: 'actions',
       render: (assignment: RoleAssignment): ReactNode => (
-        <Button
+        <ConfirmButton
           variant="text"
-          color="error"
-          size="small"
+          ariaLabel={t('admin.roles.assignments.remove_label', {name: assignment.display ?? assignment.id})}
+          confirmText={t('admin.roles.assignments.remove_confirm', {name: assignment.display ?? assignment.id})}
           disabled={isMutating}
-          aria-label={t('admin.roles.assignments.remove_label', {name: assignment.display ?? assignment.id})}
-          onClick={(): void => onUnassign(assignment)}
+          isLoading={isMutating}
+          onConfirm={(): void => onUnassign(assignment)}
         >
           {t('admin.common.actions.remove')}
-        </Button>
+        </ConfirmButton>
       ),
     });
   }

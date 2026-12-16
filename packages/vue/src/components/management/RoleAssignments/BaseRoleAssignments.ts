@@ -3,10 +3,10 @@
 
 import type {RoleAssigneeType, RoleAssignment, RoleAssignmentInput, Preferences} from '@thunderid/browser';
 import {type Component, type PropType, type SetupContext, type VNode, type VNodeChild, defineComponent, h} from 'vue';
-import Button from '../../primitives/Button/Button';
 import DataTable, {type DataTableColumn} from '../../primitives/DataTable/DataTable';
 import Select from '../../primitives/Select/Select';
 import AdminSection from '../shared/AdminSection';
+import ConfirmButton from '../shared/ConfirmButton';
 import IdentityPicker, {type IdentityCandidate} from '../shared/IdentityPicker';
 import useAdminTranslation, {type AdminTranslate} from '../shared/useAdminTranslation';
 
@@ -43,7 +43,7 @@ export interface BaseRoleAssignmentsRenderProps {
   isMutating: boolean;
   /** Assigns the role. Undefined when assigning is not allowed. */
   onAssign?: (assignment: RoleAssignmentInput) => void;
-  /** Removes an assignment. Undefined when unassigning is not allowed. */
+  /** Removes an assignment. Undefined when unassigning is not allowed. Ask the user to confirm first. */
   /** Shows only one assignee type, or every type with `null`. Undefined when the list cannot be filtered. */
   onTypeFilterChange?: (type: RoleAssigneeType | null) => void;
   onUnassign?: (assignment: RoleAssignment) => void;
@@ -83,7 +83,10 @@ const BaseRoleAssignments: Component = defineComponent({
     isMutating: {default: false, type: Boolean},
     /** Assigns the role. Also available as `@assign`. */
     onAssign: {default: undefined, type: Function as PropType<(assignment: RoleAssignmentInput) => void>},
-    /** Removes an assignment. The remove buttons are shown only when set. Also available as `@unassign`. */
+    /**
+     * Removes an assignment, after the user confirms. The remove buttons are shown only when set. Also available
+     * as `@unassign`.
+     */
     /**
      * Narrows the list to one assignee type on the server, or back to every type with `null`. The type
      * filter shows only when set. Also available as `@type-filter-change`.
@@ -121,13 +124,14 @@ const BaseRoleAssignments: Component = defineComponent({
           id: 'actions',
           render: (assignment: RoleAssignment): VNodeChild =>
             h(
-              Button,
+              ConfirmButton,
               {
-                'aria-label': t('admin.roles.assignments.remove_label', {name: assignment.display ?? assignment.id}),
-                color: 'danger',
+                ariaLabel: t('admin.roles.assignments.remove_label', {name: assignment.display ?? assignment.id}),
+                confirmText: t('admin.roles.assignments.remove_confirm', {name: assignment.display ?? assignment.id}),
                 disabled: props.isMutating,
-                onClick: (): void => onUnassign(assignment),
-                size: 'small',
+                isLoading: props.isMutating,
+                onConfirm: (): void => onUnassign(assignment),
+                t,
                 variant: 'text',
               },
               {default: (): string => t('admin.common.actions.remove')},

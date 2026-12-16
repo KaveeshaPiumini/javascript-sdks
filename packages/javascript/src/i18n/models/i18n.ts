@@ -508,6 +508,7 @@ export interface I18nTranslations {
   'admin.groups.members.columns.type': string;
   'admin.groups.members.empty': string;
   'admin.groups.members.remove_label': string;
+  'admin.groups.members.remove_confirm': string;
   'admin.groups.members.error': string;
   'admin.groups.members.update_error': string;
   'admin.groups.details.overview': string;
@@ -531,6 +532,7 @@ export interface I18nTranslations {
   'admin.roles.assignments.columns.type': string;
   'admin.roles.assignments.empty': string;
   'admin.roles.assignments.remove_label': string;
+  'admin.roles.assignments.remove_confirm': string;
   'admin.roles.assignments.error': string;
   'admin.roles.assignments.update_error': string;
   'admin.roles.permissions.title': string;

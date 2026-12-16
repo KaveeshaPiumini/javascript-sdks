@@ -444,7 +444,7 @@ describe('BaseGroupMembers', () => {
 });
 
 describe('GroupMembers', () => {
-  it('removes a member through the management API', async () => {
+  it('removes a member through the management API once the user confirms', async () => {
     const fetcher: FetcherMock = vi
       .fn<ApiFetcher>()
       .mockImplementation((url: string) =>
@@ -460,6 +460,9 @@ describe('GroupMembers', () => {
     renderWithProviders(<GroupMembers groupId="g-1" editable />, {fetcher});
 
     fireEvent.click(await screen.findByRole('button', {name: 'Remove Aiko Tanaka from the group'}));
+    expect(screen.getByRole('group', {name: 'Remove Aiko Tanaka from the group?'})).toBeTruthy();
+    expect(fetcher.mock.calls.some(([url]: [string, RequestInit]) => url.endsWith('/members/remove'))).toBe(false);
+    fireEvent.click(screen.getByRole('button', {name: 'Confirm'}));
 
     await waitFor(() => {
       const removal = fetcher.mock.calls.find(([url]: [string, RequestInit]) => url.endsWith('/members/remove'));
@@ -485,6 +488,29 @@ describe('BaseRoleAssignments', () => {
     expect(within(table).getByText('Agent')).toBeTruthy();
     expect(screen.queryByRole('button', {name: 'Assign role'})).toBeNull();
     expect(screen.queryByRole('button', {name: 'Remove'})).toBeNull();
+  });
+
+  it('asks for confirmation before removing an assignment', () => {
+    const onUnassign: Mock = vi.fn();
+
+    renderWithProviders(
+      <BaseRoleAssignments
+        assignments={[{display: 'Deploy bot', id: 'ag-1', type: 'agent'}]}
+        onUnassign={onUnassign}
+      />,
+    );
+
+    fireEvent.click(screen.getByRole('button', {name: 'Remove the role from Deploy bot'}));
+    expect(onUnassign).not.toHaveBeenCalled();
+    expect(screen.getByRole('group', {name: 'Remove the role from Deploy bot?'})).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', {name: 'Cancel'}));
+    expect(screen.queryByRole('group', {name: 'Remove the role from Deploy bot?'})).toBeNull();
+    expect(onUnassign).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', {name: 'Remove the role from Deploy bot'}));
+    fireEvent.click(screen.getByRole('button', {name: 'Confirm'}));
+    expect(onUnassign).toHaveBeenCalledWith({display: 'Deploy bot', id: 'ag-1', type: 'agent'});
   });
 });
 
@@ -1080,6 +1106,7 @@ describe('connected data loading', () => {
     fetcher.mockClear();
 
     fireEvent.click(remove);
+    fireEvent.click(screen.getByRole('button', {name: 'Confirm'}));
 
     await waitFor(() =>
       expect(requestedPaths(fetcher)).toEqual(
@@ -1111,6 +1138,7 @@ describe('connected data loading', () => {
     fetcher.mockClear();
 
     fireEvent.click(remove);
+    fireEvent.click(screen.getByRole('button', {name: 'Confirm'}));
 
     await waitFor(() =>
       expect(requestedPaths(fetcher)).toEqual(
@@ -1920,6 +1948,7 @@ describe('administration flows', () => {
     renderWithProviders(<GroupMembers groupId="g-1" editable administrationMode="flow" />, {fetcher});
 
     fireEvent.click(await screen.findByRole('button', {name: 'Remove Aiko Tanaka from the group'}));
+    fireEvent.click(screen.getByRole('button', {name: 'Confirm'}));
 
     await waitFor(() => expect(executions(fetcher)).toHaveLength(1));
     expect(fetcher.mock.calls.some(([url]: [string, RequestInit]) => url.endsWith('/members/remove'))).toBe(false);
